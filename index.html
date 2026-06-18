@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="TaskMate - 대학생 과제 관리 서비스. 과목·과제·캘린더·D-Day 알림·학업 통계를 한 곳에서." />
+  <title>TaskMate · 대학생 과제 관리</title>
+
+  <!-- 폰트 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <!-- 외부 라이브러리 (CDN) -->
+  <!-- FullCalendar: 캘린더 시각화 -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <!-- Chart.js: 학업 통계 차트 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- ========================================================= -->
+  <!-- 1. 로그인 / 회원가입 화면                                   -->
+  <!-- ========================================================= -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo">📚</div>
+        <h1>TaskMate</h1>
+        <p class="brand-tagline">대학생 과제, 한 곳에서 똑똑하게 관리하세요</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login">로그인</button>
+        <button class="auth-tab" data-tab="signup">회원가입</button>
+      </div>
+
+      <!-- 로그인 폼 -->
+      <form id="login-form" class="auth-form">
+        <label>학번 또는 이메일
+          <input type="text" name="loginId" placeholder="2024000000 또는 이메일" required />
+        </label>
+        <label>비밀번호
+          <input type="password" name="password" placeholder="비밀번호" required />
+        </label>
+        <p class="auth-error" id="login-error"></p>
+        <button type="submit" class="btn btn-primary btn-block">로그인</button>
+      </form>
+
+      <!-- 회원가입 폼 -->
+      <form id="signup-form" class="auth-form hidden">
+        <label>학번
+          <input type="text" name="studentId" placeholder="예: 2024123456" required />
+        </label>
+        <label>이름
+          <input type="text" name="name" placeholder="홍길동" required />
+        </label>
+        <label>이메일
+          <input type="email" name="email" placeholder="hong@korea.ac.kr" required />
+        </label>
+        <label>비밀번호
+          <input type="password" name="password" placeholder="6자 이상" minlength="6" required />
+        </label>
+        <label>비밀번호 확인
+          <input type="password" name="passwordConfirm" placeholder="비밀번호 재입력" required />
+        </label>
+        <p class="auth-error" id="signup-error"></p>
+        <button type="submit" class="btn btn-primary btn-block">회원가입</button>
+      </form>
+
+      <div class="auth-divider"><span>또는</span></div>
+      <button id="demo-login" class="btn btn-ghost btn-block">🚀 데모 계정으로 둘러보기</button>
+      <p class="auth-hint">처음이신가요? 데모 계정으로 모든 기능을 미리 살펴볼 수 있어요.</p>
+    </div>
+    <footer class="auth-footer">SW 프로그래밍의 기초 · 바이브코딩 기말 과제 · TaskMate</footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. 메인 앱 (로그인 후)                                      -->
+  <!-- ========================================================= -->
+  <div id="app-screen" class="app-screen hidden">
+
+    <!-- 사이드바 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-logo-sm">📚</span>
+        <span class="brand-name">TaskMate</span>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="dashboard"><span class="nav-ico">🏠</span> 대시보드</button>
+        <button class="nav-item" data-view="tasks"><span class="nav-ico">✅</span> 과제 관리</button>
+        <button class="nav-item" data-view="calendar"><span class="nav-ico">📅</span> 캘린더</button>
+        <button class="nav-item" data-view="subjects"><span class="nav-ico">📖</span> 수강 과목</button>
+        <button class="nav-item" data-view="stats"><span class="nav-ico">📊</span> 학업 통계</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="user-chip">
+          <div class="user-avatar" id="user-avatar">U</div>
+          <div class="user-meta">
+            <strong id="user-name">사용자</strong>
+            <small id="user-id">학번</small>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost btn-sm btn-block">로그아웃</button>
+      </div>
+    </aside>
+
+    <!-- 본문 -->
+    <main class="content">
+      <!-- 상단바 (모바일 햄버거 + 알림) -->
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menu-toggle" aria-label="메뉴">☰</button>
+        <h2 class="page-title" id="page-title">대시보드</h2>
+        <button class="icon-btn" id="notify-btn" title="마감 임박 알림">🔔<span class="notify-dot hidden" id="notify-dot"></span></button>
+      </header>
+
+      <!-- 뷰 컨테이너 -->
+      <div class="views">
+
+        <!-- 대시보드 뷰 -->
+        <section class="view active" id="view-dashboard">
+          <div class="stat-cards" id="dash-cards"></div>
+          <div class="dash-grid">
+            <div class="panel">
+              <div class="panel-head"><h3>⏰ 마감 임박 과제</h3><span class="muted" id="dash-urgent-count"></span></div>
+              <div id="dash-urgent" class="task-mini-list"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>📈 과목별 완료율</h3></div>
+              <div id="dash-progress" class="subject-progress"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 과제 관리 뷰 -->
+        <section class="view" id="view-tasks">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <select id="filter-subject" class="select"><option value="all">전체 과목</option></select>
+              <select id="filter-status" class="select">
+                <option value="all">전체 상태</option>
+                <option value="todo">미완료</option>
+                <option value="done">완료</option>
+              </select>
+              <select id="sort-tasks" class="select">
+                <option value="due">마감 임박순</option>
+                <option value="priority">중요도순</option>
+                <option value="created">등록순</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" id="add-task-btn">+ 과제 등록</button>
+          </div>
+          <div id="task-list" class="task-list"></div>
+        </section>
+
+        <!-- 캘린더 뷰 -->
+        <section class="view" id="view-calendar">
+          <div class="calendar-legend">
+            <span><i class="dot red"></i> 마감 임박(D-3 이내)</span>
+            <span><i class="dot yellow"></i> 진행 중</span>
+            <span><i class="dot green"></i> 완료</span>
+          </div>
+          <div id="calendar"></div>
+        </section>
+
+        <!-- 수강 과목 뷰 -->
+        <section class="view" id="view-subjects">
+          <div class="toolbar">
+            <div class="toolbar-left"><p class="muted">수강 중인 과목을 등록하면 과제를 과목별로 분류할 수 있어요.</p></div>
+            <button class="btn btn-primary" id="add-subject-btn">+ 과목 등록</button>
+          </div>
+          <div id="subject-list" class="subject-grid"></div>
+        </section>
+
+        <!-- 통계 뷰 -->
+        <section class="view" id="view-stats">
+          <div class="stat-cards" id="stats-cards"></div>
+          <div class="dash-grid">
+            <div class="panel">
+              <div class="panel-head"><h3>전체 진행 현황</h3></div>
+              <div class="chart-box"><canvas id="chart-overall"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>과목별 완료율</h3></div>
+              <div class="chart-box"><canvas id="chart-subject"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>중요도별 과제 분포</h3></div>
+              <div class="chart-box"><canvas id="chart-priority"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>📝 학업 성실도 피드백</h3></div>
+              <div id="stats-feedback" class="feedback"></div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+    <div class="backdrop" id="backdrop"></div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 3. 모달 (과제/과목 등록·수정, 알림, 확인)                    -->
+  <!-- ========================================================= -->
+  <div class="modal-root hidden" id="modal-root">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal" id="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="modal-title">제목</h3>
+        <button class="icon-btn" id="modal-close" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <!-- ========================================================= -->
+  <!-- 스크립트 (기능별 모듈, 로드 순서 중요)                       -->
+  <!-- ========================================================= -->
+  <script src="js/storage.js"></script>  <!-- 데이터 계층(localStorage) + 공통 유틸 -->
+  <script src="js/auth.js"></script>     <!-- 회원가입/로그인/세션 -->
+  <script src="js/subjects.js"></script> <!-- 수강 과목 관리 -->
+  <script src="js/tasks.js"></script>    <!-- 과제 관리(핵심) -->
+  <script src="js/calendar.js"></script> <!-- 캘린더 시각화 -->
+  <script src="js/stats.js"></script>    <!-- 학업 통계 -->
+  <script src="js/dashboard.js"></script><!-- 대시보드 + D-Day 알림 -->
+  <script src="js/app.js"></script>      <!-- 라우팅 / 모달 / 초기화 -->
+</body>
+</html>
